@@ -47,6 +47,8 @@ const App = () => {
 
   const [notification, setNotification] = useState('');
 
+  const [isMobile, setIsMobile] = useState(false);
+
   // 初始化加载配置 & 检查 URL 参数 (新增)
   useEffect(() => {
     // 1. 加载本地存储的配置
@@ -81,6 +83,15 @@ const App = () => {
             showNotify('已自动填入链接，请点击解析');
         }
     }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const media = window.matchMedia('(max-width: 768px)');
+    const handleChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
+    setIsMobile(media.matches);
+    media.addEventListener('change', handleChange);
+    return () => media.removeEventListener('change', handleChange);
   }, []);
 
   // 保存配置
@@ -554,186 +565,211 @@ ${parsedData.content}
     document.body.removeChild(textArea);
   };
 
+  const heroStats = [
+    { label: '标题长度', value: parsedData.title ? `${parsedData.title.length} 字` : '0 字' },
+    { label: '标签数量', value: `${parsedData.tags.length} 个` },
+    { label: '媒体资源', value: `${parsedData.images.length + (parsedData.video ? 1 : 0)} 项` },
+    { label: '正文字数', value: `${parsedData.content.length} 字` },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans p-4 md:p-8">
-      <div className="max-w-5xl mx-auto">
-        
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-3">
-            <div className="bg-red-500 p-2 rounded-lg text-white">
-              <BookOpen size={24} />
+    <div className="min-h-screen bg-[#fff7f5] text-slate-800 font-sans pb-28 md:pb-16">
+      <section className="relative overflow-hidden bg-gradient-to-br from-rose-600 via-red-500 to-red-600 text-white">
+        <div className="absolute inset-0 opacity-40 pointer-events-none bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.45),_rgba(244,63,94,0))]" />
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-12 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div className="flex items-start gap-4">
+              <div className="bg-red-500/90 p-3 rounded-2xl shadow-xl shadow-red-900/40">
+                <BookOpen size={28} />
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-white/60 mb-2">Notion Booster</p>
+                <h1 className="text-3xl md:text-4xl font-semibold leading-tight">小红书转 Notion 助手</h1>
+                <p className="text-white/70 mt-2 text-sm md:text-base">
+                  一键解析图文与视频，自动生成数据库字段、媒体资源与 Markdown 内容。
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">小红书转 Notion 助手</h1>
-              <p className="text-slate-500 text-sm">解析图文视频，一键存入数据库</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => setShowConfig(!showConfig)}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm md:text-base font-semibold transition-all border border-white/20 ${
+                  showConfig ? 'bg-white text-slate-900 shadow-lg ring-1 ring-white/40' : 'bg-white/10 text-white hover:bg-white/20'
+                }`}
+              >
+                <Settings size={16} />
+                Notion 配置
+              </button>
+              <button
+                onClick={() => {
+                  setParsedData({ title: '', content: '', author: '', url: '', tags: [], images: [], video: '', date: new Date().toISOString().split('T')[0] });
+                  setRawInput('');
+                  setDebugInfo(null);
+                }}
+                className="text-sm md:text-base px-5 py-2.5 rounded-2xl border border-white/10 hover:border-white/40 transition-colors text-white/80 hover:text-white font-medium"
+              >
+                清空页面
+              </button>
             </div>
           </div>
-          <div className="flex gap-2">
-            <button 
-                onClick={() => setShowConfig(!showConfig)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${showConfig ? 'bg-blue-100 text-blue-700' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}
-            >
-                <Settings size={16} /> Notion 配置
-            </button>
-            <button 
-                onClick={() => {
-                    setParsedData({title: '', content: '', author: '', url: '', tags: [], images: [], video: '', date: new Date().toISOString().split('T')[0]});
-                    setRawInput('');
-                    setDebugInfo(null);
-                }}
-                className="text-sm text-slate-400 hover:text-red-500 px-3 py-2 transition-colors"
-            >
-                清空
-            </button>
+          <div className={`${isMobile ? 'flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory' : 'grid grid-cols-2 md:grid-cols-4 gap-3'}`}>
+            {heroStats.map((stat) => (
+              <div
+                key={stat.label}
+                className={`bg-white/15 backdrop-blur rounded-2xl border border-white/20 px-4 py-3 shadow-lg shadow-rose-900/10 ${isMobile ? 'min-w-[150px] snap-center' : ''}`}
+              >
+                <p className="text-xs uppercase tracking-wider text-white/60">{stat.label}</p>
+                <p className="text-xl font-semibold mt-1">{stat.value}</p>
+              </div>
+            ))}
           </div>
         </div>
+      </section>
 
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 -mt-10 pb-12 space-y-6 relative z-10">
         {/* Config Panel */}
         {showConfig && (
-            <div className="mb-6 bg-white border border-blue-200 rounded-xl p-6 shadow-sm animate-fade-in-down">
-                <h3 className="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
-                    <Database size={18} className="text-blue-500"/> Notion API 设置
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    <div>
-                        <label className="block text-xs font-medium text-slate-500 mb-1">Internal Integration Token</label>
-                        <div className="relative">
-                            <Key size={14} className="absolute left-3 top-2.5 text-slate-400" />
-                            <input 
-                                type="password" 
-                                value={notionConfig.token}
-                                onChange={(e) => setNotionConfig({...notionConfig, token: e.target.value})}
-                                className="w-full border border-slate-200 rounded pl-9 pr-3 py-2 text-sm focus:border-blue-400 outline-none font-mono"
-                                placeholder="secret_xxxxxxxx..."
-                            />
-                        </div>
-                    </div>
-                    <div>
-                        <label className="block text-xs font-medium text-slate-500 mb-1">Database ID</label>
-                        <input 
-                            type="text" 
-                            value={notionConfig.databaseId}
-                            onChange={(e) => setNotionConfig({...notionConfig, databaseId: e.target.value})}
-                            className="w-full border border-slate-200 rounded px-3 py-2 text-sm focus:border-blue-400 outline-none font-mono"
-                            placeholder="32位 ID (从 URL 复制)"
-                        />
-                    </div>
-                </div>
-
-                {/* Advanced Mapping Section */}
-                <div className="border-t border-slate-100 pt-4">
-                    <button 
-                        onClick={() => setShowMapping(!showMapping)}
-                        className="flex items-center gap-2 text-sm text-slate-600 hover:text-blue-600 font-medium mb-3"
-                    >
-                        {showMapping ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}
-                        高级：字段映射 (Field Mapping)
-                    </button>
-                    
-                    {showMapping && (
-                        <div className="bg-slate-50 p-4 rounded-lg grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                            <div className="col-span-2 md:col-span-3 text-xs text-slate-400 mb-2">
-                                请输入您 Notion 数据库中实际的列名 (留空则不写入该字段)
-                            </div>
-                            <div>
-                                <label className="block text-xs text-slate-500 mb-1 font-semibold">标题列名 (Title)</label>
-                                <input type="text" value={notionConfig.mapTitle} onChange={(e) => setNotionConfig({...notionConfig, mapTitle: e.target.value})} className="w-full border rounded px-2 py-1"/>
-                            </div>
-                            <div>
-                                <label className="block text-xs text-slate-500 mb-1">作者列名 (Text)</label>
-                                <input type="text" value={notionConfig.mapAuthor} onChange={(e) => setNotionConfig({...notionConfig, mapAuthor: e.target.value})} className="w-full border rounded px-2 py-1"/>
-                            </div>
-                            <div>
-                                <label className="block text-xs text-slate-500 mb-1">链接列名 (URL)</label>
-                                <input type="text" value={notionConfig.mapUrl} onChange={(e) => setNotionConfig({...notionConfig, mapUrl: e.target.value})} className="w-full border rounded px-2 py-1"/>
-                            </div>
-                            <div>
-                                <label className="block text-xs text-slate-500 mb-1">标签列名 (Multi-select)</label>
-                                <input type="text" value={notionConfig.mapTags} onChange={(e) => setNotionConfig({...notionConfig, mapTags: e.target.value})} className="w-full border rounded px-2 py-1"/>
-                            </div>
-                            <div>
-                                <label className="block text-xs text-slate-500 mb-1">日期列名 (Date)</label>
-                                <input type="text" value={notionConfig.mapDate} onChange={(e) => setNotionConfig({...notionConfig, mapDate: e.target.value})} className="w-full border rounded px-2 py-1"/>
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                <div className="mt-4 flex justify-end">
-                    <button 
-                        onClick={saveConfig}
-                        className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex items-center gap-2"
-                    >
-                        <Save size={14}/> 保存配置
-                    </button>
-                </div>
-                <p className="text-[10px] text-slate-400 mt-2">
-                    *Token 不会上传到任何服务器，仅保存在您浏览器的 LocalStorage 中。
-                </p>
+          <div className="bg-white rounded-2xl shadow-xl border border-rose-100 p-4 sm:p-6 animate-fade-in-down">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-rose-600 flex items-center gap-2">
+                <Database size={18} className="text-rose-500" /> Notion API 设置
+              </h3>
+              <span className="text-xs text-rose-400 bg-rose-50 px-2 py-1 rounded-full border border-rose-100">本地保存</span>
             </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label className="block text-xs font-medium text-rose-500 mb-1">Internal Integration Token</label>
+                <div className="relative">
+                  <Key size={14} className="absolute left-3 top-2.5 text-rose-400" />
+                  <input
+                    type="password"
+                    value={notionConfig.token}
+                    onChange={(e) => setNotionConfig({ ...notionConfig, token: e.target.value })}
+                    className="w-full border border-rose-100 rounded-2xl pl-9 pr-3 py-2.5 text-sm focus:border-rose-400 outline-none font-mono bg-white/80"
+                    placeholder="secret_xxxxxxxx..."
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-rose-500 mb-1">Database ID</label>
+                <input
+                  type="text"
+                  value={notionConfig.databaseId}
+                  onChange={(e) => setNotionConfig({ ...notionConfig, databaseId: e.target.value })}
+                  className="w-full border border-rose-100 rounded-2xl px-3 py-2.5 text-sm focus:border-rose-400 outline-none font-mono bg-white/80"
+                  placeholder="32位 ID (从 URL 复制)"
+                />
+              </div>
+            </div>
+
+            {/* Advanced Mapping Section */}
+            <div className="border-t border-slate-100 pt-4">
+              <button
+                onClick={() => setShowMapping(!showMapping)}
+                className="flex items-center gap-2 text-sm text-slate-600 hover:text-blue-600 font-medium mb-3"
+              >
+                {showMapping ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                高级：字段映射 (Field Mapping)
+              </button>
+
+              {showMapping && (
+                <div className="bg-rose-50/70 p-4 rounded-2xl grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+                  <div className="col-span-2 md:col-span-3 text-xs text-rose-400 mb-2">请输入您 Notion 数据库中实际的列名 (留空则不写入该字段)</div>
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1 font-semibold">标题列名 (Title)</label>
+                    <input type="text" value={notionConfig.mapTitle} onChange={(e) => setNotionConfig({ ...notionConfig, mapTitle: e.target.value })} className="w-full border border-rose-100 rounded-xl px-2 py-1.5 bg-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">作者列名 (Text)</label>
+                    <input type="text" value={notionConfig.mapAuthor} onChange={(e) => setNotionConfig({ ...notionConfig, mapAuthor: e.target.value })} className="w-full border rounded px-2 py-1" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">链接列名 (URL)</label>
+                    <input type="text" value={notionConfig.mapUrl} onChange={(e) => setNotionConfig({ ...notionConfig, mapUrl: e.target.value })} className="w-full border rounded px-2 py-1" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">标签列名 (Multi-select)</label>
+                    <input type="text" value={notionConfig.mapTags} onChange={(e) => setNotionConfig({ ...notionConfig, mapTags: e.target.value })} className="w-full border rounded px-2 py-1" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">日期列名 (Date)</label>
+                    <input type="text" value={notionConfig.mapDate} onChange={(e) => setNotionConfig({ ...notionConfig, mapDate: e.target.value })} className="w-full border rounded px-2 py-1" />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-3 items-center justify-between">
+              <p className="text-[11px] text-rose-400">*Token 仅存储在浏览器 LocalStorage，本地可见可控。</p>
+              <button onClick={saveConfig} className="bg-rose-500 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-rose-600 transition-colors flex items-center gap-2 shadow shadow-rose-400/40">
+                <Save size={14} /> 保存配置
+              </button>
+            </div>
+          </div>
         )}
 
         {/* Main Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-start">
           
           {/* Left Column: Input (1/3 width) */}
-          <div className="lg:col-span-1 bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col h-full">
-            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <Type size={18} className="text-slate-400" />
+          <div className="lg:col-span-1 bg-white rounded-2xl shadow-xl border border-rose-100 p-4 sm:p-6 flex flex-col h-full">
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-rose-600">
+              <Type size={18} className="text-rose-500" />
               1. 来源
             </h2>
             <div className="relative flex-1 mb-4">
-                <textarea
-                className="w-full h-full bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm focus:ring-2 focus:ring-red-200 focus:border-red-400 outline-none resize-none transition-all"
-                placeholder="粘贴小红书链接..."
+              <textarea
+                className="w-full h-full bg-rose-50/70 border border-rose-100 rounded-2xl p-4 text-sm focus:ring-2 focus:ring-rose-200 focus:border-rose-500 outline-none resize-none transition-all"
+                placeholder="粘贴小红书链接或分享文本，支持自动识别 URL / 标签"
                 value={rawInput}
                 onChange={(e) => setRawInput(e.target.value)}
                 style={{ minHeight: '150px' }}
-                />
+              />
+              <div className="absolute bottom-3 right-4 text-[11px] text-rose-400">{rawInput.length} 字符</div>
             </div>
-            
+
             <button
-                onClick={parseInput}
-                disabled={!rawInput || isParsing}
-                className={`w-full py-3 rounded-lg font-medium flex items-center justify-center gap-2 transition-all ${
-                    rawInput && !isParsing
-                    ? 'bg-red-500 hover:bg-red-600 text-white shadow-md hover:shadow-lg' 
-                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                }`}
-                >
-                {isParsing ? <Loader2 size={18} className="animate-spin" /> : <ArrowRight size={18} />}
-                {isParsing ? '解析中...' : '智能解析'}
+              onClick={parseInput}
+              disabled={!rawInput || isParsing}
+              className={`w-full py-4 rounded-2xl font-semibold text-base flex items-center justify-center gap-2 transition-all ${
+                rawInput && !isParsing ? 'bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-400/40' : 'bg-rose-100 text-rose-300 cursor-not-allowed'
+              }`}
+            >
+              {isParsing ? <Loader2 size={18} className="animate-spin" /> : <ArrowRight size={18} />}
+              {isParsing ? '解析中...' : '智能解析'}
             </button>
           </div>
 
           {/* Right Column: Preview & Edit (2/3 width) */}
-          <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col h-full">
-            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <Settings size={18} className="text-slate-400" />
+          <div className="lg:col-span-2 bg-white rounded-2xl shadow-xl border border-rose-100 p-4 sm:p-6 flex flex-col h-full">
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-rose-600">
+              <Settings size={18} className="text-rose-500" />
               2. 预览与入库
             </h2>
             
-            <div className="space-y-4 flex-1 overflow-y-auto pr-2" style={{maxHeight: '600px'}}>
+            <div
+              className="space-y-4 flex-1 overflow-y-auto pr-1 sm:pr-2 scrollbar-thin scrollbar-thumb-slate-200"
+              style={{ maxHeight: isMobile ? 'unset' : '600px' }}
+            >
               
               {/* Title & Author Row */}
               <div className="grid grid-cols-3 gap-4">
                   <div className="col-span-2">
-                    <label className="block text-xs font-medium text-slate-500 mb-1">标题</label>
+                    <label className="block text-xs font-medium text-rose-500 mb-1">标题</label>
                     <input 
                       type="text" 
                       value={parsedData.title}
                       onChange={(e) => setParsedData({...parsedData, title: e.target.value})}
-                      className="w-full border border-slate-200 rounded px-3 py-2 text-sm focus:border-red-400 outline-none font-bold"
+                      className="w-full border border-rose-100 rounded-xl px-3 py-2 text-sm focus:border-rose-400 outline-none font-bold bg-rose-50/40"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-500 mb-1">作者</label>
+                    <label className="block text-xs font-medium text-rose-500 mb-1">作者</label>
                     <input 
                         type="text" 
                         value={parsedData.author}
                         onChange={(e) => setParsedData({...parsedData, author: e.target.value})}
-                        className="w-full border border-slate-200 rounded px-3 py-2 text-sm focus:border-red-400 outline-none"
+                        className="w-full border border-rose-100 rounded-xl px-3 py-2 text-sm focus:border-rose-400 outline-none bg-white"
                     />
                   </div>
               </div>
@@ -757,23 +793,23 @@ ${parsedData.content}
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-500 mb-1">日期</label>
+                    <label className="block text-xs font-medium text-rose-500 mb-1">日期</label>
                     <input 
                         type="date" 
                         value={parsedData.date}
                         onChange={(e) => setParsedData({...parsedData, date: e.target.value})}
-                        className="w-full border border-slate-200 rounded px-3 py-2 text-sm focus:border-red-400 outline-none"
+                        className="w-full border border-rose-100 rounded-xl px-3 py-2 text-sm focus:border-rose-400 outline-none bg-white"
                     />
                   </div>
               </div>
 
               {/* Media Preview Section */}
               {(parsedData.images.length > 0 || parsedData.video) && (
-                <div className="border border-slate-100 rounded-lg p-3 bg-slate-50">
-                    <label className="block text-xs font-medium text-slate-500 mb-2 flex items-center gap-2">
+                <div className="border border-rose-100 rounded-2xl p-3 bg-rose-50/60">
+                    <label className="block text-xs font-medium text-rose-500 mb-2 flex items-center gap-2">
                         多媒体资源 
-                        <span className="bg-slate-200 text-slate-600 px-1.5 rounded-full text-[10px]">{parsedData.images.length} 图</span>
-                        {parsedData.video && <span className="bg-blue-100 text-blue-600 px-1.5 rounded-full text-[10px]">视频</span>}
+                        <span className="bg-white text-rose-500 px-1.5 rounded-full text-[10px] shadow">{parsedData.images.length} 图</span>
+                        {parsedData.video && <span className="bg-rose-100 text-rose-600 px-1.5 rounded-full text-[10px]">视频</span>}
                     </label>
                     
                     <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-thin">
@@ -784,7 +820,7 @@ ${parsedData.content}
                             </div>
                         )}
                         {parsedData.images.map((img, idx) => (
-                            <div key={idx} className="relative shrink-0 w-24 h-24 rounded-lg overflow-hidden border border-slate-200 bg-white group">
+                            <div key={idx} className="relative shrink-0 w-24 h-24 rounded-2xl overflow-hidden border border-rose-100 bg-white group shadow-sm">
                                 <img src={img} alt="" className="w-full h-full object-cover" />
                                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
                                 <div className="absolute top-1 right-1 bg-black/50 text-white text-[9px] px-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">
@@ -812,25 +848,25 @@ ${parsedData.content}
             <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
               <button 
                 onClick={handleCopyMarkdown}
-                className="col-span-1 flex items-center justify-center gap-2 px-3 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors text-sm"
+                className="col-span-1 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-rose-100 text-rose-600 rounded-2xl hover:bg-rose-50 transition-colors text-sm font-semibold"
               >
                 <Copy size={16} /> MD
               </button>
               <button 
                 onClick={handleDownloadCSV}
-                className="col-span-1 flex items-center justify-center gap-2 px-3 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors text-sm"
+                className="col-span-1 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-rose-100 text-rose-600 rounded-2xl hover:bg-rose-50 transition-colors text-sm font-semibold"
               >
                 <Download size={16} /> CSV
               </button>
               <button 
                 onClick={saveToNotion}
                 disabled={isSaving}
-                className={`col-span-2 flex items-center justify-center gap-2 px-3 py-2 text-white rounded-lg transition-colors text-sm font-medium shadow-sm ${
+                className={`col-span-2 flex items-center justify-center gap-2 px-4 py-3 text-white rounded-2xl transition-colors text-sm font-semibold shadow-lg ${
                     !notionConfig.token 
-                    ? 'bg-slate-300 cursor-not-allowed' 
+                    ? 'bg-rose-100 text-rose-300 cursor-not-allowed' 
                     : isSaving 
-                        ? 'bg-slate-800 cursor-wait' 
-                        : 'bg-slate-900 hover:bg-slate-800'
+                        ? 'bg-rose-800 cursor-wait' 
+                        : 'bg-rose-600 hover:bg-rose-700'
                 }`}
               >
                 {isSaving ? <Loader2 size={16} className="animate-spin"/> : <Save size={16} />}
@@ -848,29 +884,25 @@ ${parsedData.content}
         
         {/* Debug Info Section */}
         {debugInfo && (
-            <div className="mt-8 bg-slate-100 border border-slate-200 rounded-xl overflow-hidden">
-                <button 
-                    onClick={() => setShowDebug(!showDebug)}
-                    className="w-full px-6 py-3 flex items-center justify-between bg-slate-200 hover:bg-slate-300 transition-colors"
-                >
-                    <span className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                        <Code size={16} /> 
-                        调试信息
-                        <span className="text-xs font-normal text-slate-500 ml-2">({debugInfo.source})</span>
-                    </span>
-                    {showDebug ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}
-                </button>
-                
-                {showDebug && (
-                    <div className="p-6 text-xs font-mono text-slate-600 bg-slate-50">
-                        {debugInfo.rawJson ? (
-                            <pre className="whitespace-pre-wrap">{JSON.stringify(debugInfo.rawJson, null, 2)}</pre>
-                        ) : (
-                            <p>{debugInfo.error || "No JSON data extracted."}</p>
-                        )}
-                    </div>
-                )}
-            </div>
+          <div className="mt-8 bg-white rounded-2xl border border-rose-100 overflow-hidden shadow-lg">
+            <button
+              onClick={() => setShowDebug(!showDebug)}
+              className="w-full px-6 py-4 flex items-center justify-between bg-rose-50/70 hover:bg-rose-50 transition-colors"
+            >
+              <span className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                <Code size={16} />
+                调试信息
+                <span className="text-xs font-normal text-slate-500 ml-2">({debugInfo.source})</span>
+              </span>
+              {showDebug ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
+
+            {showDebug && (
+              <div className="p-6 text-xs font-mono text-slate-700 bg-white">
+                {debugInfo.rawJson ? <pre className="whitespace-pre-wrap">{JSON.stringify(debugInfo.rawJson, null, 2)}</pre> : <p>{debugInfo.error || 'No JSON data extracted.'}</p>}
+              </div>
+            )}
+          </div>
         )}
 
       </div>
@@ -880,6 +912,35 @@ ${parsedData.content}
         <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-full shadow-lg text-sm animate-fade-in-up flex items-center gap-2 z-50">
           <div className="w-2 h-2 bg-green-400 rounded-full"></div>
           {notification}
+        </div>
+      )}
+
+      {isMobile && (
+        <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-rose-100 shadow-2xl p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-center z-40">
+          <button
+            onClick={parseInput}
+            disabled={!rawInput || isParsing}
+            className={`w-full py-3.5 rounded-2xl text-base font-semibold flex items-center justify-center gap-2 transition-all ${
+              rawInput && !isParsing ? 'bg-red-500 hover:bg-red-600 text-white shadow-md shadow-red-500/30' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+            }`}
+          >
+            {isParsing ? <Loader2 size={18} className="animate-spin" /> : <ArrowRight size={18} />}
+            {isParsing ? '解析中...' : '智能解析'}
+          </button>
+          <button
+            onClick={saveToNotion}
+            disabled={!notionConfig.token || isSaving}
+            className={`w-full py-3.5 rounded-2xl text-base font-semibold flex items-center justify-center gap-2 transition-all ${
+              !notionConfig.token
+                ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                : isSaving
+                  ? 'bg-slate-800 text-white cursor-wait'
+                  : 'bg-slate-900 hover:bg-slate-800 text-white shadow-md'
+            }`}
+          >
+            {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+            {isSaving ? '写入中...' : '写入 Notion'}
+          </button>
         </div>
       )}
     </div>
