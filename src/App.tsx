@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BookOpen, Copy, Download, Settings, Loader2, ChevronDown, ChevronUp, Save, Database, Smartphone, X, Plus, CheckCircle, Terminal, User, Link as LinkIcon, Zap, FileText } from 'lucide-react';
+import { BookOpen, Copy, Download, Settings, Loader2, ChevronDown, ChevronUp, Save, Database, Smartphone, X, Plus, CheckCircle, Terminal, User, Zap, FileText } from 'lucide-react';
 
 // === 类型定义 ===
 interface ParsedDataType {
@@ -321,22 +321,13 @@ const App = () => {
               mode: "single_part"
           })
       });
-      
-      if(!initRes.ok) {
-          const txt = await initRes.text();
-          throw new Error(`Init Failed (${initRes.status}): ${txt}`);
-      }
-      
+      if(!initRes.ok) throw new Error(`Init Failed: ${initRes.status}`);
       const initData = await initRes.json();
-      
-      // 调试日志：打印完整 Init 响应，方便排查结构
-      addLog(`Init Response: ${JSON.stringify(initData)}`, false, '[nativeUpload]');
+      const { url: uploadUrl, file_upload } = initData; // 兼容不同返回结构
+      const fileId = initData.id || file_upload?.id;
+      const signedUrl = uploadUrl || initData.signed_put_url || file_upload?.upload_url;
 
-      // 修复：正确提取字段，兼容多种结构
-      const fileId = initData.id || initData.file_upload?.id;
-      const signedUrl = initData.upload_url || initData.signed_put_url || initData.url || initData.file_upload?.upload_url;
-
-      if(!fileId || !signedUrl) throw new Error(`Init response invalid: ${JSON.stringify(initData)}`);
+      if(!fileId || !signedUrl) throw new Error("Init response invalid");
 
       // 2. Upload (Method handling)
       const isInternal = signedUrl.includes('api.notion.com');
@@ -357,13 +348,13 @@ const App = () => {
       // 尝试直连
       try {
           const upRes = await fetch(signedUrl, { method, headers, body });
-          if(!upRes.ok) throw new Error(`Direct ${method} failed: ${upRes.status}`);
+          if(!upRes.ok) throw new Error(`Direct ${method} failed`);
       } catch (e) {
           // 代理重试
           if (isInternal || String(e).includes('Failed to fetch')) {
               const proxySigned = `https://corsproxy.io/?${encodeURIComponent(signedUrl)}`;
               const retryRes = await fetch(proxySigned, { method, headers, body });
-              if(!retryRes.ok) throw new Error(`Proxy ${method} failed: ${retryRes.status}`);
+              if(!retryRes.ok) throw new Error(`Proxy ${method} failed`);
           } else {
               throw e;
           }
