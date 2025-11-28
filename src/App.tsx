@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { BookOpen, Copy, Download, Settings, ArrowRight, Loader2, Code, ChevronDown, ChevronUp, Save, Database, Key, Image as ImageIcon, Video, FileImage, FileText, Smartphone, X, Plus, CloudUpload, CheckCircle, RefreshCw, AlertCircle, Terminal, User, Link as LinkIcon, Zap } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { BookOpen, Copy, Download, Settings, Loader2, ChevronDown, ChevronUp, Save, Database, Smartphone, X, Plus, CheckCircle, Terminal, User, Link as LinkIcon, Zap, FileText } from 'lucide-react';
 
 // === 类型定义 ===
 interface ParsedDataType {
@@ -27,12 +27,6 @@ interface NotionConfigType {
 
 const App = () => {
   // === 辅助函数 ===
-  const getLocalDateTime = () => {
-    const now = new Date();
-    const offset = now.getTimezoneOffset() * 60000;
-    return new Date(now.getTime() - offset).toISOString().slice(0, 16); // YYYY-MM-DDTHH:mm
-  };
-  
   const getTodayDate = () => {
     return new Date().toISOString().split('T')[0]; // YYYY-MM-DD
   };
@@ -493,7 +487,7 @@ const App = () => {
   // =========================================================
 
   const handleParseOnly = async () => {
-      if (isParsing) return;
+      if (processStatus === 'parsing') return;
       setProcessStatus('parsing');
       // 清空日志
       setDebugInfo(null);
