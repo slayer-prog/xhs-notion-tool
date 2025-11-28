@@ -294,17 +294,37 @@ const App = () => {
 
   const downloadImageToLocal = async (imageUrl: string, index: number) => {
       addLog(`下载图片 ${index + 1}...`, false, '[nativeUpload]');
+      
       const fetchBlob = async (p: string) => {
           const r = await fetch(p);
           if(!r.ok) throw new Error(r.statusText);
           return await r.blob();
       };
-      try { return await fetchBlob(`https://corsproxy.io/?${encodeURIComponent(imageUrl)}`); } catch(e) {}
-      try { return await fetchBlob(`https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`); } catch(e) {}
-      throw new Error("下载失败");
+
+      let blob: Blob | null = null;
+      try { 
+          blob = await fetchBlob(`https://corsproxy.io/?${encodeURIComponent(imageUrl)}`); 
+      } catch(e) {
+          try { 
+              blob = await fetchBlob(`https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`); 
+          } catch(e2) {
+              throw new Error(`下载失败: 无法获取图片数据`);
+          }
+      }
+
+      if (!blob) throw new Error("图片数据为空");
+      
+      // 校验 Blob 有效性
+      if (blob.size < 100 || (blob.type && blob.type.includes('text/html'))) {
+          throw new Error(`下载内容无效 (Size: ${blob.size}, Type: ${blob.type})，可能是防盗链拦截`);
+      }
+
+      return blob;
   };
 
   const uploadToNotionS3 = async (token: string, blob: Blob, name: string) => {
+      addLog(`[nativeUpload:init] 申请上传权限...`, false);
+      
       // 1. Init
       const initUrl = `https://corsproxy.io/?${encodeURIComponent('https://api.notion.com/v1/file_uploads')}`;
       const initRes = await fetch(initUrl, {
@@ -321,15 +341,28 @@ const App = () => {
               mode: "single_part"
           })
       });
-      if(!initRes.ok) throw new Error(`Init Failed: ${initRes.status}`);
+      
+      if(!initRes.ok) {
+          const txt = await initRes.text();
+          addLog(`[nativeUpload:init] API Error: ${initRes.status} - ${txt}`, true);
+          throw new Error(`Init Failed: ${initRes.status}`);
+      }
+      
       const initData = await initRes.json();
-      const { url: uploadUrl, file_upload } = initData; // 兼容不同返回结构
-      const fileId = initData.id || file_upload?.id;
-      const signedUrl = uploadUrl || initData.signed_put_url || file_upload?.upload_url;
+      // 打印完整响应以供调试
+      console.log("[nativeUpload:init] Response:", initData);
 
-      if(!fileId || !signedUrl) throw new Error("Init response invalid");
+      // 健壮的字段读取
+      const fileId = initData.id || initData.file_upload?.id || initData.file_id;
+      const signedUrl = initData.upload_url || initData.url || initData.signed_put_url || initData.signed_url || initData.file_upload?.upload_url;
+
+      if(!fileId || !signedUrl) {
+          throw new Error(`Init response missing fields. Keys: ${Object.keys(initData).join(', ')}`);
+      }
 
       // 2. Upload (Method handling)
+      addLog(`[nativeUpload:put] 执行物理上传...`, false);
+      
       const isInternal = signedUrl.includes('api.notion.com');
       const method = isInternal ? 'POST' : 'PUT';
       const headers: any = {};
@@ -348,7 +381,7 @@ const App = () => {
       // 尝试直连
       try {
           const upRes = await fetch(signedUrl, { method, headers, body });
-          if(!upRes.ok) throw new Error(`Direct ${method} failed`);
+          if(!upRes.ok) throw new Error(`Direct ${method} failed: ${upRes.status}`);
       } catch (e) {
           // 代理重试
           if (isInternal || String(e).includes('Failed to fetch')) {
